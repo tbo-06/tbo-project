@@ -12,58 +12,147 @@ on:
 permissions:
   contents: read
 
+env:
+  APP_DIR: Python/Flask_Book_Library
+
 jobs:
 
   unit-tests:
+    name: Unit Tests
     runs-on: ubuntu-22.04
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.9'
 
       - name: Install dependencies
-        working-directory: Python/Flask_Book_Library
-        run: |
-          pip install -r requirements.txt
-          pip install pytest
+        working-directory: ${{ env.APP_DIR }}
+        run: pip install -r requirements-dev.txt
 
       - name: Run unit tests
-        working-directory: Python/Flask_Book_Library
-        run: python -m pytest tests/ -v
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          mkdir -p reports
+          python -m pytest tests/unit/ -v \
+            --junitxml=reports/unit-tests.xml
+
+      - name: Upload unit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-tests-report
+          path: ${{ env.APP_DIR }}/reports/
 
 
   sast:
+    name: SAST - Bandit
     runs-on: ubuntu-22.04
+
     steps:
-      - name: Await SAST
-        run: exit 1
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install Bandit
+        run: python -m pip install bandit
+
+      - name: Run SAST
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          mkdir -p reports
+          bash tests/sast/run_sast.sh
+
+      - name: Upload SAST report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-report
+          path: ${{ env.APP_DIR }}/reports/
+
 
   sca:
+    name: SCA - pip-audit
     runs-on: ubuntu-22.04
+
     steps:
-      - name: Await SCA
-        run: exit 1
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.9'
+
+      - name: Install pip-audit
+        run: python -m pip install pip-audit
+
+      - name: Run SCA
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          mkdir -p reports
+          bash tests/sca/run_sca.sh
+
+      - name: Upload SCA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sca-report
+          path: ${{ env.APP_DIR }}/reports/
+
 
   dast:
+    name: DAST - OWASP ZAP
     runs-on: ubuntu-22.04
+
     steps:
-      - name: Await DAST
-        run: exit 1
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.9'
+
+      - name: Install dependencies
+        working-directory: ${{ env.APP_DIR }}
+        run: pip install -r requirements.txt
+
+      - name: Run DAST
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          mkdir -p reports
+          bash tests/dast/run_dast.sh
+
+      - name: Upload DAST report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dast-report
+          path: ${{ env.APP_DIR }}/reports/
+
 
   build:
     name: Build Docker image
     runs-on: ubuntu-22.04
 
-    needs: [unit-tests, sast, sca, dast]
+    needs:
+      - unit-tests
+      - sast
+      - sca
+      - dast
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set Docker tag
         run: |
@@ -77,7 +166,7 @@ jobs:
         run: |
           docker build \
             -t tbo-project:$TAG \
-            ./Python/Flask_Book_Library
+            "$APP_DIR"
 
       - name: Verify Docker image
         run: docker image inspect tbo-project:$TAG

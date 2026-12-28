@@ -13,11 +13,29 @@ permissions:
   contents: read
 
 jobs:
+
   unit-tests:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Await unit tests
-        run: exit 1
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+
+      - name: Install dependencies
+        working-directory: Python/Flask_Book_Library
+        run: |
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Run unit tests
+        working-directory: Python/Flask_Book_Library
+        run: python -m pytest tests/ -v
+
 
   sast:
     runs-on: ubuntu-latest

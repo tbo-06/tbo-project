@@ -15,7 +15,7 @@ permissions:
 jobs:
 
   unit-tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     steps:
       - name: Checkout repository
@@ -38,26 +38,26 @@ jobs:
 
 
   sast:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - name: Await SAST
         run: exit 1
 
   sca:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - name: Await SCA
         run: exit 1
 
   dast:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - name: Await DAST
         run: exit 1
 
   build:
     name: Build Docker image
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     needs: [unit-tests, sast, sca, dast]
 

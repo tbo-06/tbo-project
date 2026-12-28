@@ -1,0 +1,65 @@
+
+name: TBO CI/CD
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Await unit tests
+        run: exit 1
+
+  sast:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Await SAST
+        run: exit 1
+
+  sca:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Await SCA
+        run: exit 1
+
+  dast:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Await DAST
+        run: exit 1
+
+  build:
+    name: Build Docker image
+    runs-on: ubuntu-latest
+
+    needs: [unit-tests, sast, sca, dast]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set Docker tag
+        run: |
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "TAG=latest" >> "$GITHUB_ENV"
+          else
+            echo "TAG=beta" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            -t tbo-project:$TAG \
+            ./Python/Flask_Book_Library
+
+      - name: Verify Docker image
+        run: docker image inspect tbo-project:$TAG
